@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none';script-src 'unsafe-inline';style-src 'unsafe-inline';form-action 'none';base-uri 'none'">
+<title>MindHeart | Research calculator</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1030px;padding:30px 5%;font:16px/1.45 Arial,sans-serif;color:#202022;background:#fff;font-variant-numeric:tabular-nums}
+header,footer,.line,.actions,.pair{display:flex;justify-content:space-between;align-items:center;gap:14px}
+header{border-top:4px solid #762536;padding:14px 0;border-bottom:1px solid #aaa}
+header b{font: bold 26px Georgia;color:#762536;letter-spacing:-1px}
+small,footer,.note,summary{font-size:14px;color:#575758}
+h1,h2,.number{font-family:Georgia,'Times New Roman',serif;font-weight:normal;line-height:1.13}
+h1{font-size:clamp(29px,4vw,40px);letter-spacing:-.7px;margin:28px 0 12px}
+h2{font-size:23px;margin:0 0 16px}
+p{margin:8px 0 18px}
+main{display:grid;grid-template-columns:1.65fr 1fr;gap:5%;margin-top:28px}
+aside{border-left:1px solid #bbb;padding-left:12%}
+.pair>*{flex:1;min-width:0}
+label{display:block}
+input[type=number]{font:inherit;width:100%;color:#111;background:#fff;padding:9px;border:1px solid #858585;border-radius:2px;margin:5px 0 12px}
+.line{padding:12px 0;border-bottom:1px solid #ddd}
+.choices{display:flex;gap:13px;min-width:143px}
+.choices label{white-space:nowrap;cursor:pointer}
+input[type=radio]{accent-color:#762536;width:17px;height:17px;vertical-align:-3px;margin:0 5px 0 0}
+button{background:none;border:0;color:#762536;text-decoration:underline;text-underline-offset:3px;font:inherit;cursor:pointer;padding:6px 0}
+button[type=submit]{background:#762536;color:white;text-decoration:none;padding:11px 24px;border-radius:2px}
+button:hover{color:#40111b}button[type=submit]:hover{background:#491420;color:#fff}
+.actions{margin:22px 0}
+.number{font-size:48px;color:#762536;display:block;overflow-wrap:anywhere}
+section,details{border-top:1px solid #999;padding-top:19px;margin-top:24px}
+summary{cursor:pointer}
+footer{margin-top:30px;padding-top:12px;border-top:1px solid #202022}
+[hidden]{display:none}
+@media(min-width:1030px){body{padding:32px 48px}}
+@media(max-width:740px){main{display:block}aside{border:0;border-top:1px solid #888;padding:20px 0}body{padding:16px 5%}.line{align-items:start;flex-direction:column;gap:7px}.choices{gap:32px}.choices label{padding:5px 0}footer{flex-wrap:wrap}}
+@media print{body{padding:0;font-size:12pt}button,details,.actions{display:none}main{display:grid;grid-template-columns:1.5fr 1fr}.line{display:block}.choices{margin-top:4px}input{border:none!important}section{break-inside:avoid}}
+.pa{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px;align-items:center;border-bottom:1px solid #ddd;padding:10px 0;font-size:15px}
+.pa label{display:inline-block;padding:5px 4px 5px 0}
+.pa input{margin-left:0}
+@media(max-width:480px){.pa{font-size:14px;gap:4px}.pa label{display:block}}
+</style></head>
+<body>
+<header><b>MindHeart</b><small>Research calculator</small></header>
+<h1>Depressive symptoms and incident<br>cardiometabolic disease</h1>
+<p>Estimate the probability of both outcomes at the next study visit.</p>
+<p class="note">For adults aged 50–94 with no history of diabetes, heart disease or stroke at baseline.</p>
+<main>
+<form id="record" autocomplete="off">
+<h2>Baseline assessment</h2>
+<div class="pair">
+<label>Age (years)<input id="age" type="number" min="50" max="94" required></label>
+<label>CES-D-10 score (0–30)<input id="score" type="number" min="0" max="30" required></label>
+</div>
+<div id="questions"></div>
+<details><summary>Scoring and definitions</summary>
+<p>Enter the total score from the 10-item Center for Epidemiologic Studies Depression Scale. Scores of 10 or more count as elevated symptoms. The model treats all scores within each category alike.</p>
+<p>Record hypertension if previously diagnosed. Record a limitation if the person has difficulty with at least one basic activity of daily living, such as dressing or bathing.</p></details>
+<section>
+<h2>Physical activity history</h2>
+<p class="note">Optional. Use two consecutive CHARLS interviews. Count ordinary walking at home, at work or for travel. Record brisk walking under moderate activity.</p>
+<div id="activity"><div class="pa"><b>Activity</b><b>Previous visit</b><b>Baseline</b></div></div>
+<p class="note">Leave unknown answers blank. The activity model counts visits with participation for each activity, regardless of duration or days per week.</p>
+<button type="button" id="clearPA">Clear activity history</button>
+</section>
+<div class="actions"><button type="submit">Calculate</button><button type="reset">Clear form</button></div>
+</form>
+<aside>
+<div id="result" tabindex="-1" aria-live="polite">
+<h2>Estimated probability</h2><small>Baseline model</small>
+<output class="number" id="prob">—</output>
+<div id="extra" hidden><small>Model with activity history</small><output class="number" id="ext"></output><p class="note" id="counts"></p></div>
+<p id="message" class="note">Complete the baseline assessment to calculate an estimate.</p>
+</div>
+<button id="print" hidden>Print assessment</button>
+<section><h2>Body mass index</h2>
+<p class="note">Optional. Height and weight are used only for BMI.</p>
+<div class="pair">
+<label>Height (cm)<input type="number" id="height" min="0.1" step="any" form="measures"></label>
+<label>Weight (kg)<input type="number" id="weight" min="0.1" step="any" form="measures"></label>
+</div>
+<output id="bmi" aria-live="polite">— kg/m²</output>
+</section>
+</aside>
+</main>
+<form id="measures" autocomplete="off"></form>
+<details><summary>About the estimate</summary>
+<p>Both logistic regression models were fitted to the China Health and Retirement Longitudinal Study (CHARLS). The outcome combines elevated depressive symptoms at follow-up with a newly reported diagnosis of diabetes, heart disease or stroke since baseline. Depressive symptoms may already have been present at baseline.</p>
+<p>The estimate applies to the interval between study visits. It has no fixed annual time horizon. Use for research only. The calculator does not establish a diagnosis or guide treatment.</p></details>
+<footer><span>All calculations run locally. No entries are saved or sent.</span><span>Research use only</span></footer>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const form=el('record');
+const items=['Sex','Married or living with a partner','Currently smokes','History of hypertension','Difficulty with daily activities'];
+items.forEach((title,i)=>{
+ const row=document.createElement('div');
+ row.className='line';
+ row.setAttribute('role','group');
+ row.setAttribute('aria-label',title);
+ row.innerHTML='<span>'+title+'</span><div class="choices">'+(i?['Yes','No']:['Female','Male']).map((s,j)=>'<label><input type="radio" required name="v'+i+'" value="'+(i?1-j:j)+'">'+s+'</label>').join('')+'</div>';
+ el('questions').append(row);
+});
+const activities=['Walking','Moderate','Vigorous'];
+activities.forEach((title,i)=>{
+ const row=document.createElement('div');
+ row.className='pa';
+ row.innerHTML='<span>'+title+'</span>'+['previous visit','baseline'].map((visit,j)=>
+ '<div role="group" aria-label="'+title+' at '+visit+'">'+['Yes','No'].map((answer,k)=>'<label><input type="radio" name="a'+i+j+'" value="'+(1-k)+'">'+answer+'</label>').join('')+'</div>').join('');
+ el('activity').append(row);
+});
+el('clearPA').onclick=()=>{el('activity').querySelectorAll('input').forEach(x=>x.checked=false);clearResult()};
+const extended=[-5.8982516547155672,0.010390469311838069,-0.64295525920428198,0.12156758369857258,0.46937380844173093,0.73488601264514042,0.66088639170088703,1.1574845911230971,0.13050168386675565,0.22069696893340976,-0.30287667679513797];
+const coefficients=[-5.573926918449033,0.01107403371667218,-0.7370093025152749,0.09669457390566819,0.4190196140562092,0.7285981051627973,0.6365308290210325,1.105035461749608];
+function predict(x,coef=coefficients){
+ const logOdds=x.reduce((z,v,i)=>z+v*coef[i+1],coef[0]);
+ return 1/(1+Math.exp(-logOdds));
+}
+function clearResult(){
+ el('extra').hidden=true;el('ext').textContent='';el('counts').textContent='';
+ el('prob').textContent='—';
+ el('message').textContent='Complete the baseline assessment to calculate an estimate.';
+ el('print').hidden=true;
+}
+form.oninput=clearResult;
+form.onreset=()=>{clearResult();el('measures').reset();el('bmi').textContent='— kg/m²'};
+form.onsubmit=e=>{
+ e.preventDefault();
+ const x=[el('age').valueAsNumber,...items.map((_,i)=>Number(form.elements['v'+i].value)),Number(el('score').valueAsNumber>=10)];
+ el('prob').textContent=(100*predict(x)).toFixed(2)+'%';
+ el('message').textContent='Probability of elevated depressive symptoms together with newly reported diabetes, heart disease or stroke at follow-up.';
+ const pairs=activities.map((_,i)=>[0,1].map(j=>form.elements['a'+i+j].value));
+ const complete=pairs.flat().every(v=>v!=='');
+ el('extra').hidden=!complete;
+ if(complete){
+  const counts=pairs.map(([a,b])=>Number(a)+Number(b));
+  el('ext').textContent=(predict(x.concat(counts),extended)*100).toFixed(2)+'%';
+  el('counts').textContent='Visits with activity (out of 2): '+activities.map((t,j)=>t.toLowerCase()+' '+counts[j]).join(', ')+'.';
+  el('message').textContent+=' The difference between estimates does not measure the effect of changing activity.';
+ }else{
+  el('message').textContent+=' Only the baseline model is shown. The second estimate requires all six activity answers.';
+ }
+ el('print').hidden=false;
+ el('result').focus({preventScroll:true});
+ if(innerWidth<=740)el('result').scrollIntoView({block:'center'});
+};
+function updateBMI(){
+ const h=el('height').valueAsNumber,w=el('weight').valueAsNumber,b=w/((h/100)**2);
+ el('bmi').textContent=(h>=0.1&&w>=0.1&&Number.isFinite(b)?b.toFixed(1):'—')+' kg/m²';
+}
+el('height').oninput=el('weight').oninput=updateBMI;
+el('measures').onsubmit=e=>e.preventDefault();
+el('print').onclick=()=>window.print();
+</script></body></html>
